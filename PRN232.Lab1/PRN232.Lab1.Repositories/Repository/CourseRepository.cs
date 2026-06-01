@@ -61,25 +61,11 @@ namespace PRN232.Lab1.Repositories.Repository
 
         public async Task<Course> GetCourseByIdAsync(int id, string? expand = null)
         {
-            var query = _context.Courses.AsQueryable();
-
-            if (!string.IsNullOrWhiteSpace(expand))
-            {
-                if (expand.Contains("student", StringComparison.OrdinalIgnoreCase))
-                {
-                    query = query.Include(c => c.Enrollments).ThenInclude(e => e.Student);
-                }
-                else if (expand.Contains("enrollment", StringComparison.OrdinalIgnoreCase))
-                {
-                    query = query.Include(c => c.Enrollments);
-                }
-                if (expand.Contains("semester", StringComparison.OrdinalIgnoreCase))
-                {
-                    query = query.Include(c => c.Semester);
-                }
-            }
-
-            return await query.FirstOrDefaultAsync(c => c.CourseId == id);
+            return await _context.Courses
+                .Include(c => c.Semester)
+                .Include(c => c.Enrollments)
+                    .ThenInclude(e => e.Student)
+                .FirstOrDefaultAsync(c => c.CourseId == id);
         }
 
         public async Task<Course> CreateCourseAsync(Course course)

@@ -1,4 +1,6 @@
-﻿namespace PRN232.Lab1.API.ResponseModels
+using System.Text.Json.Serialization;
+
+namespace PRN232.Lab1.API.ResponseModels
 {
     public class PaginationMetadata
     {
@@ -12,6 +14,8 @@
         public bool Success { get; set; }
         public string Message { get; set; }
         public T Data { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public PaginationMetadata? Pagination { get; set; }
         public object Errors { get; set; }
 

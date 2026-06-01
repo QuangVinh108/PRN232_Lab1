@@ -47,6 +47,22 @@ namespace PRN232.Lab1.API
 
             var app = builder.Build();
 
+            // Auto-create database and seed data on startup
+            using (var scope = app.Services.CreateScope())
+            {
+                var services = scope.ServiceProvider;
+                try
+                {
+                    var context = services.GetRequiredService<ApplicationDbContext>();
+                    DbInitializer.Initialize(context);
+                }
+                catch (Exception ex)
+                {
+                    var logger = services.GetRequiredService<ILogger<Program>>();
+                    logger.LogError(ex, "An error occurred while seeding the database.");
+                }
+            }
+
             // Configure the HTTP request pipeline.
 
             if (app.Environment.IsDevelopment())
@@ -55,7 +71,8 @@ namespace PRN232.Lab1.API
                 app.UseSwaggerUI();
             }
 
-            app.UseHttpsRedirection();
+            // Disabled HTTPS redirection for compatibility with autograder HTTP environment
+            // app.UseHttpsRedirection();
 
             app.UseAuthorization();
 

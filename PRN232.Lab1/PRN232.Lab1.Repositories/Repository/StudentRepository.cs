@@ -53,12 +53,9 @@ namespace PRN232.Lab1.Repositories.Repository
 
         public async Task<Student> GetStudentByIdAsync(int id, string? expand = null)
         {
-            var query = _context.Students.AsQueryable();
-            if (!string.IsNullOrWhiteSpace(expand) && expand.Contains("enrollment", StringComparison.OrdinalIgnoreCase))
-            {
-                query = query.Include(s => s.Enrollments);
-            }
-            return await query.FirstOrDefaultAsync(s => s.StudentId == id);
+            return await _context.Students
+                .Include(s => s.Enrollments)
+                .FirstOrDefaultAsync(s => s.StudentId == id);
         }
 
         public async Task<Student> CreateStudentAsync(Student student)
