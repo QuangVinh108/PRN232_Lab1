@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Asp.Versioning;
 using PRN232.Lab1.API.RequestModels;
 using PRN232.Lab1.API.ResponseModels;
 using PRN232.Lab1.Services.IService;
@@ -11,7 +13,8 @@ using System.Threading.Tasks;
 
 namespace PRN232.Lab1.API.Controllers
 {
-    [Route("api/[controller]")]
+    [ApiVersion("1.0")]
+    [Route("api/v{version:apiVersion}/[controller]")]
     [ApiController]
     public class SemestersController : ControllerBase
     {
@@ -27,6 +30,7 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="queryParams">The query parameter options for search, sort, page, size, fields, and expand</param>
         [HttpGet]
+        [Authorize]
         public async Task<IActionResult> GetAllSemesters([FromQuery] SemesterQueryParameters queryParams)
         {
             var result = await _semesterService.GetAllSemestersAsync(
@@ -90,8 +94,9 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="id">ID of the semester to retrieve</param>
         /// <param name="expand">Expand related entities (e.g. 'courses')</param>
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetSemesterById(int id, [FromQuery] string? expand)
+        [HttpGet("{id:int}", Name = "GetSemesterById")]
+        [Authorize]
+        public async Task<IActionResult> GetSemesterById([FromRoute] int id, [FromQuery] string? expand)
         {
             var semester = await _semesterService.GetSemesterByIdAsync(id, expand);
 
@@ -122,6 +127,7 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="request">The semester creation request body</param>
         [HttpPost]
+        [Authorize(Roles = "Admin,User")]
         public async Task<IActionResult> CreateSemester([FromBody] SemesterRequest request)
         {
             if (!ModelState.IsValid)
@@ -154,8 +160,9 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="id">ID of the semester to update</param>
         /// <param name="request">The semester update request body</param>
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateSemester(int id, [FromBody] SemesterRequest request)
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin,User")]
+        public async Task<IActionResult> UpdateSemester([FromRoute] int id, [FromBody] SemesterRequest request)
         {
             if (!ModelState.IsValid)
             {
@@ -183,8 +190,9 @@ namespace PRN232.Lab1.API.Controllers
         /// Delete an existing semester by ID
         /// </summary>
         /// <param name="id">ID of the semester to delete</param>
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteSemester(int id)
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteSemester([FromRoute] int id)
         {
             var isDeleted = await _semesterService.DeleteSemesterAsync(id);
 

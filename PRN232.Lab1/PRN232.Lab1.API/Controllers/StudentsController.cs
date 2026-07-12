@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Asp.Versioning;
 using PRN232.Lab1.API.RequestModels;
 using PRN232.Lab1.API.ResponseModels;
 using PRN232.Lab1.Services.IService;
@@ -8,7 +10,8 @@ using System.Reflection;
 
 namespace PRN232.Lab1.API.Controllers
 {
-    [Route("api/[controller]")]
+    [ApiVersion("1.0")]
+    [Route("api/v{version:apiVersion}/[controller]")]
     [ApiController]
     public class StudentsController : ControllerBase
     {
@@ -26,7 +29,10 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="queryParams">The query parameter options for search, sort, page, size, fields, and expand</param>
         [HttpGet]
-        public async Task<IActionResult> GetAllStudents([FromQuery] StudentQueryParameters queryParams)
+        [Authorize]
+        public async Task<IActionResult> GetAllStudents(
+            [FromQuery] StudentQueryParameters queryParams,
+            [FromHeader(Name = "X-Request-Id")] string? requestId = null)
         {
             // 1. Lấy dữ liệu từ Service (Nhớ truyền thêm queryParams.Expand)
             var result = await _studentService.GetAllStudentsAsync(
@@ -49,6 +55,7 @@ namespace PRN232.Lab1.API.Controllers
             var responseModels = result.Items.Select(s => new StudentResponse
             {
                 StudentId = s.StudentId,
+                StudentCode = s.StudentCode,
                 FullName = s.FullName,
                 Email = s.Email,
                 DateOfBirth = s.DateOfBirth,
@@ -95,8 +102,9 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="id">ID of the student to retrieve</param>
         /// <param name="expand">Expand related entities (e.g. 'enrollments')</param>
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetStudentById(int id, [FromQuery] string? expand)
+        [HttpGet("{id:int}", Name = "GetStudentById")]
+        [Authorize]
+        public async Task<IActionResult> GetStudentById([FromRoute] int id, [FromQuery] string? expand)
         {
             // 1. Lấy dữ liệu từ Service (Trả về StudentBusinessModel)
             var student = await _studentService.GetStudentByIdAsync(id, expand);
@@ -111,6 +119,7 @@ namespace PRN232.Lab1.API.Controllers
             var responseModel = new StudentResponse
             {
                 StudentId = student.StudentId,
+                StudentCode = student.StudentCode,
                 FullName = student.FullName,
                 Email = student.Email,
                 DateOfBirth = student.DateOfBirth,
@@ -134,6 +143,7 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="request">The student creation request body</param>
         [HttpPost]
+        [Authorize(Roles = "Admin,User")]
         public async Task<IActionResult> CreateStudent([FromBody] StudentRequest request)
         {
             if (!ModelState.IsValid)
@@ -143,6 +153,7 @@ namespace PRN232.Lab1.API.Controllers
 
             var model = new Services.BusinessModels.StudentBusinessModel
             {
+                StudentCode = request.StudentCode,
                 FullName = request.FullName,
                 Email = request.Email,
                 DateOfBirth = request.DateOfBirth!.Value
@@ -153,6 +164,7 @@ namespace PRN232.Lab1.API.Controllers
             var responseModel = new StudentResponse
             {
                 StudentId = createdStudent.StudentId,
+                StudentCode = createdStudent.StudentCode,
                 FullName = createdStudent.FullName,
                 Email = createdStudent.Email,
                 DateOfBirth = createdStudent.DateOfBirth
@@ -167,8 +179,9 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="id">ID of the student to update</param>
         /// <param name="request">The student update request body</param>
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateStudent(int id, [FromBody] StudentRequest request)
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin,User")]
+        public async Task<IActionResult> UpdateStudent([FromRoute] int id, [FromBody] StudentRequest request)
         {
             if (!ModelState.IsValid)
             {
@@ -177,6 +190,7 @@ namespace PRN232.Lab1.API.Controllers
 
             var model = new Services.BusinessModels.StudentBusinessModel
             {
+                StudentCode = request.StudentCode,
                 FullName = request.FullName,
                 Email = request.Email,
                 DateOfBirth = request.DateOfBirth!.Value
@@ -197,8 +211,9 @@ namespace PRN232.Lab1.API.Controllers
         /// Delete an existing student profile by ID
         /// </summary>
         /// <param name="id">ID of the student to delete</param>
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteStudent(int id)
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteStudent([FromRoute] int id)
         {
             var isDeleted = await _studentService.DeleteStudentAsync(id);
 

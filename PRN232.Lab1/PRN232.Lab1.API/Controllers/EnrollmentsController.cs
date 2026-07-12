@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Asp.Versioning;
 using PRN232.Lab1.API.RequestModels;
 using PRN232.Lab1.API.ResponseModels;
 using PRN232.Lab1.Services.IService;
@@ -11,7 +13,8 @@ using System.Threading.Tasks;
 
 namespace PRN232.Lab1.API.Controllers
 {
-    [Route("api/[controller]")]
+    [ApiVersion("1.0")]
+    [Route("api/v{version:apiVersion}/[controller]")]
     [ApiController]
     public class EnrollmentsController : ControllerBase
     {
@@ -27,6 +30,7 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="queryParams">The query parameter options for search, sort, page, size, fields, and expand</param>
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAllEnrollments([FromQuery] EnrollmentQueryParameters queryParams)
         {
             var result = await _enrollmentService.GetAllEnrollmentsAsync(
@@ -55,6 +59,7 @@ namespace PRN232.Lab1.API.Controllers
                 Student = e.Student != null ? new StudentResponse
                 {
                     StudentId = e.Student.StudentId,
+                    StudentCode = e.Student.StudentCode,
                     FullName = e.Student.FullName,
                     Email = e.Student.Email,
                     DateOfBirth = e.Student.DateOfBirth
@@ -98,8 +103,9 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="id">ID of the enrollment to retrieve</param>
         /// <param name="expand">Expand related entities (e.g. 'student' or 'course')</param>
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetEnrollmentById(int id, [FromQuery] string? expand)
+        [HttpGet("{id:int}", Name = "GetEnrollmentById")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetEnrollmentById([FromRoute] int id, [FromQuery] string? expand)
         {
             var enrollment = await _enrollmentService.GetEnrollmentByIdAsync(id, expand);
 
@@ -118,6 +124,7 @@ namespace PRN232.Lab1.API.Controllers
                 Student = enrollment.Student != null ? new StudentResponse
                 {
                     StudentId = enrollment.Student.StudentId,
+                    StudentCode = enrollment.Student.StudentCode,
                     FullName = enrollment.Student.FullName,
                     Email = enrollment.Student.Email,
                     DateOfBirth = enrollment.Student.DateOfBirth
@@ -138,6 +145,7 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="request">The enrollment creation request body</param>
         [HttpPost]
+        [Authorize(Roles = "Admin,User")]
         public async Task<IActionResult> CreateEnrollment([FromBody] EnrollmentRequest request)
         {
             if (!ModelState.IsValid)
@@ -172,8 +180,9 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="id">ID of the enrollment to update</param>
         /// <param name="request">The enrollment update request body</param>
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateEnrollment(int id, [FromBody] EnrollmentRequest request)
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin,User")]
+        public async Task<IActionResult> UpdateEnrollment([FromRoute] int id, [FromBody] EnrollmentRequest request)
         {
             if (!ModelState.IsValid)
             {
@@ -202,8 +211,9 @@ namespace PRN232.Lab1.API.Controllers
         /// Delete an existing enrollment by ID
         /// </summary>
         /// <param name="id">ID of the enrollment to delete</param>
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteEnrollment(int id)
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteEnrollment([FromRoute] int id)
         {
             var isDeleted = await _enrollmentService.DeleteEnrollmentAsync(id);
 

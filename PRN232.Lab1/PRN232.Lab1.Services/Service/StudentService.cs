@@ -26,6 +26,7 @@ namespace PRN232.Lab1.Services.Service
             var mappedItems = result.Items.Select(s => new StudentBusinessModel
             {
                 StudentId = s.StudentId,
+                StudentCode = s.StudentCode,
                 FullName = s.FullName,
                 Email = s.Email,
                 DateOfBirth = s.DateOfBirth,
@@ -51,6 +52,7 @@ namespace PRN232.Lab1.Services.Service
             return new StudentBusinessModel
             {
                 StudentId = s.StudentId,
+                StudentCode = s.StudentCode,
                 FullName = s.FullName,
                 Email = s.Email,
                 DateOfBirth = s.DateOfBirth,
@@ -69,6 +71,7 @@ namespace PRN232.Lab1.Services.Service
         {
             var student = new Repositories.Entities.Student
             {
+                StudentCode = model.StudentCode,
                 FullName = model.FullName,
                 Email = model.Email,
                 DateOfBirth = model.DateOfBirth
@@ -84,6 +87,7 @@ namespace PRN232.Lab1.Services.Service
             var student = await _repository.GetStudentByIdAsync(id);
             if (student == null) return false;
 
+            student.StudentCode = model.StudentCode;
             student.FullName = model.FullName;
             student.Email = model.Email;
             student.DateOfBirth = model.DateOfBirth;

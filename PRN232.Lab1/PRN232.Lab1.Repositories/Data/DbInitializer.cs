@@ -59,6 +59,7 @@ namespace PRN232.Lab1.Repositories.Data
             {
                 students.Add(new Student
                 {
+                    StudentCode = $"SE{10000 + i}",
                     FullName = $"Student FullName {i}",
                     Email = $"student{i}@fpt.edu.vn",
                     DateOfBirth = new DateTime(2000, 1, 1).AddDays(i * 15)
@@ -102,6 +103,19 @@ namespace PRN232.Lab1.Repositories.Data
             }
             context.Enrollments.AddRange(enrollments);
             context.SaveChanges();
+
+            // 6. Seed Users
+            if (!context.Users.Any())
+            {
+                var adminPasswordHash = BCrypt.Net.BCrypt.HashPassword("123456");
+                var userPasswordHash = BCrypt.Net.BCrypt.HashPassword("123456");
+                context.Users.AddRange(new List<User>
+                {
+                    new User { Username = "admin", PasswordHash = adminPasswordHash, Role = "Admin" },
+                    new User { Username = "user", PasswordHash = userPasswordHash, Role = "User" }
+                });
+                context.SaveChanges();
+            }
         }
     }
 }

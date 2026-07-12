@@ -26,6 +26,8 @@ public partial class ApplicationDbContext : DbContext
 
     public virtual DbSet<Subject> Subjects { get; set; }
 
+    public virtual DbSet<User> Users { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -82,6 +84,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.ToTable("Student");
 
+            entity.Property(e => e.StudentCode)
+                .HasMaxLength(10)
+                .IsUnicode(false);
             entity.Property(e => e.DateOfBirth).HasColumnType("datetime");
             entity.Property(e => e.Email)
                 .HasMaxLength(100)
@@ -99,6 +104,16 @@ public partial class ApplicationDbContext : DbContext
                 .HasMaxLength(20)
                 .IsUnicode(false);
             entity.Property(e => e.SubjectName).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(e => e.UserId);
+            entity.ToTable("User");
+            entity.Property(e => e.Username).HasMaxLength(50).IsUnicode(false);
+            entity.Property(e => e.PasswordHash).HasMaxLength(255).IsUnicode(false);
+            entity.Property(e => e.Role).HasMaxLength(20).IsUnicode(false);
+            entity.Property(e => e.RefreshToken).HasMaxLength(255).IsUnicode(false);
         });
 
         OnModelCreatingPartial(modelBuilder);

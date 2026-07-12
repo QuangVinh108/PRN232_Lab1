@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Asp.Versioning;
 using PRN232.Lab1.API.RequestModels;
 using PRN232.Lab1.API.ResponseModels;
 using PRN232.Lab1.Services.IService;
@@ -11,7 +13,8 @@ using System.Threading.Tasks;
 
 namespace PRN232.Lab1.API.Controllers
 {
-    [Route("api/[controller]")]
+    [ApiVersion("1.0")]
+    [Route("api/v{version:apiVersion}/[controller]")]
     [ApiController]
     public class SubjectsController : ControllerBase
     {
@@ -27,6 +30,7 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="queryParams">The query parameter options for search, sort, page, size, fields, and expand</param>
         [HttpGet]
+        [Authorize]
         public async Task<IActionResult> GetAllSubjects([FromQuery] SubjectQueryParameters queryParams)
         {
             var result = await _subjectService.GetAllSubjectsAsync(
@@ -83,8 +87,9 @@ namespace PRN232.Lab1.API.Controllers
         /// Get subject details by ID
         /// </summary>
         /// <param name="id">ID of the subject to retrieve</param>
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetSubjectById(int id)
+        [HttpGet("{id:int}", Name = "GetSubjectById")]
+        [Authorize]
+        public async Task<IActionResult> GetSubjectById([FromRoute] int id)
         {
             var subject = await _subjectService.GetSubjectByIdAsync(id);
 
@@ -109,6 +114,7 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="request">The subject creation request body</param>
         [HttpPost]
+        [Authorize(Roles = "Admin,User")]
         public async Task<IActionResult> CreateSubject([FromBody] SubjectRequest request)
         {
             if (!ModelState.IsValid)
@@ -141,8 +147,9 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="id">ID of the subject to update</param>
         /// <param name="request">The subject update request body</param>
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateSubject(int id, [FromBody] SubjectRequest request)
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin,User")]
+        public async Task<IActionResult> UpdateSubject([FromRoute] int id, [FromBody] SubjectRequest request)
         {
             if (!ModelState.IsValid)
             {
@@ -170,8 +177,9 @@ namespace PRN232.Lab1.API.Controllers
         /// Delete an existing subject by ID
         /// </summary>
         /// <param name="id">ID of the subject to delete</param>
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteSubject(int id)
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteSubject([FromRoute] int id)
         {
             var isDeleted = await _subjectService.DeleteSubjectAsync(id);
 

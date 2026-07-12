@@ -27,6 +27,10 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ConnectionStrings__DefaultConnection=Server=db;Database=PRN232_Lab1;User Id=sa;Password=Vinh@123456;TrustServerCertificate=True;
+      - Jwt__Secret=YourSuperSecretKeyAtLeast32Characters!
+      - Jwt__Issuer=PRN232Lab2
+      - Jwt__Audience=PRN232Lab2Client
+      - Jwt__ExpiresInMinutes=60
 
 volumes:
   sql_data:

@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Asp.Versioning;
 using PRN232.Lab1.API.RequestModels;
 using PRN232.Lab1.API.ResponseModels;
 using PRN232.Lab1.Services.IService;
@@ -12,7 +14,8 @@ using System.Threading.Tasks;
 
 namespace PRN232.Lab1.API.Controllers
 {
-    [Route("api/[controller]")]
+    [ApiVersion("1.0")]
+    [Route("api/v{version:apiVersion}/[controller]")]
     [ApiController]
     public class CoursesController : ControllerBase
     {
@@ -28,6 +31,7 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="queryParams">The query parameter options for search, sort, page, size, fields, and expand</param>
         [HttpGet]
+        [Authorize]
         public async Task<IActionResult> GetAllCourses([FromQuery] CourseQueryParameters queryParams)
         {
             var result = await _courseService.GetAllCoursesAsync(
@@ -68,6 +72,7 @@ namespace PRN232.Lab1.API.Controllers
                     Student = e.Student != null ? new StudentResponse
                     {
                         StudentId = e.Student.StudentId,
+                        StudentCode = e.Student.StudentCode,
                         FullName = e.Student.FullName,
                         Email = e.Student.Email,
                         DateOfBirth = e.Student.DateOfBirth
@@ -82,6 +87,7 @@ namespace PRN232.Lab1.API.Controllers
                 Students = c.Students?.Select(s => new StudentResponse
                 {
                     StudentId = s.StudentId,
+                    StudentCode = s.StudentCode,
                     FullName = s.FullName,
                     Email = s.Email,
                     DateOfBirth = s.DateOfBirth
@@ -122,9 +128,10 @@ namespace PRN232.Lab1.API.Controllers
         /// <param name="expand">Expand related entities (e.g. 'students' to load student information or 'semester' to load semester details)</param>
         /// <param name="page">Page number of the expanded relation list, starting from 1</param>
         /// <param name="size">Maximum number of items per page of the expanded relation list</param>
-        [HttpGet("{id}")]
+        [HttpGet("{id:int}", Name = "GetCourseById")]
+        [Authorize]
         public async Task<IActionResult> GetCourseById(
-            int id, 
+            [FromRoute] int id, 
             [FromQuery] string? fields, 
             [FromQuery] string? expand,
             [FromQuery] int page = 1,
@@ -159,6 +166,7 @@ namespace PRN232.Lab1.API.Controllers
                     Student = e.Student != null ? new StudentResponse
                     {
                         StudentId = e.Student.StudentId,
+                        StudentCode = e.Student.StudentCode,
                         FullName = e.Student.FullName,
                         Email = e.Student.Email,
                         DateOfBirth = e.Student.DateOfBirth
@@ -173,6 +181,7 @@ namespace PRN232.Lab1.API.Controllers
                 Students = course.Students?.Select(s => new StudentResponse
                 {
                     StudentId = s.StudentId,
+                    StudentCode = s.StudentCode,
                     FullName = s.FullName,
                     Email = s.Email,
                     DateOfBirth = s.DateOfBirth
@@ -247,8 +256,9 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="id">ID of the course</param>
         /// <param name="expand">Expand related entities (e.g. 'student')</param>
-        [HttpGet("{id}/enrollments")]
-        public async Task<IActionResult> GetCourseEnrollments(int id, [FromQuery] string? expand)
+        [HttpGet("{id:int}/enrollments")]
+        [Authorize]
+        public async Task<IActionResult> GetCourseEnrollments([FromRoute] int id, [FromQuery] string? expand)
         {
             var course = await _courseService.GetCourseByIdAsync(id, "student");
 
@@ -270,6 +280,7 @@ namespace PRN232.Lab1.API.Controllers
                     ? new StudentResponse
                     {
                         StudentId = e.Student.StudentId,
+                        StudentCode = e.Student.StudentCode,
                         FullName = e.Student.FullName,
                         Email = e.Student.Email,
                         DateOfBirth = e.Student.DateOfBirth
@@ -285,6 +296,7 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="request">The course creation request body</param>
         [HttpPost]
+        [Authorize(Roles = "Admin,User")]
         public async Task<IActionResult> CreateCourse([FromBody] CourseRequest request)
         {
             if (!ModelState.IsValid)
@@ -315,8 +327,9 @@ namespace PRN232.Lab1.API.Controllers
         /// </summary>
         /// <param name="id">ID of the course to update</param>
         /// <param name="request">The course update request body</param>
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateCourse(int id, [FromBody] CourseRequest request)
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin,User")]
+        public async Task<IActionResult> UpdateCourse([FromRoute] int id, [FromBody] CourseRequest request)
         {
             if (!ModelState.IsValid)
             {
@@ -343,8 +356,9 @@ namespace PRN232.Lab1.API.Controllers
         /// Delete an existing course by ID
         /// </summary>
         /// <param name="id">ID of the course to delete</param>
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteCourse(int id)
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteCourse([FromRoute] int id)
         {
             var isDeleted = await _courseService.DeleteCourseAsync(id);
 
@@ -354,6 +368,36 @@ namespace PRN232.Lab1.API.Controllers
             }
 
             return NoContent();
+        }
+
+        /// <summary>
+        /// Get students for a specific course by course ID
+        /// </summary>
+        /// <param name="courseId">ID of the course</param>
+        [HttpGet("{courseId:int}/students")]
+        [Authorize]
+        public async Task<IActionResult> GetCourseStudents([FromRoute] int courseId)
+        {
+            var course = await _courseService.GetCourseByIdAsync(courseId, "student");
+
+            if (course == null)
+            {
+                return NotFound(ApiResponse<IEnumerable<StudentResponse>>.NotFound($"Course with ID {courseId} not found."));
+            }
+
+            var students = course.Students ?? new List<StudentBusinessModel>();
+
+            var responseModels = students.Select(s => new StudentResponse
+            {
+                StudentId = s.StudentId,
+                StudentCode = s.StudentCode,
+                FullName = s.FullName,
+                Email = s.Email,
+                DateOfBirth = s.DateOfBirth,
+                Enrollments = null
+            });
+
+            return Ok(ApiResponse<IEnumerable<StudentResponse>>.Ok(responseModels));
         }
     }
 }
