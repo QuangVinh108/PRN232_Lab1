@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+option csharp_namespace = "PRN232.Lab1.CourseService.Grpc";
+
+package student;
+
+service StudentGrpcService {
+  rpc GetStudentById (GetStudentRequest) returns (StudentResponse);
+  rpc CheckStudentExists (CheckStudentRequest) returns (CheckStudentResponse);
+  rpc GetStudentsByIds (GetStudentsByIdsRequest) returns (GetStudentsByIdsResponse);
+}
+
+message GetStudentRequest {
+  int32 student_id = 1;
+}
+
+message StudentResponse {
+  int32 student_id = 1;
+  string student_code = 2;
+  string full_name = 3;
+  string email = 4;
+  string date_of_birth = 5;
+  bool exists = 6;
+}
+
+message CheckStudentRequest {
+  int32 student_id = 1;
+}
+
+message CheckStudentResponse {
+  bool exists = 1;
+}
+
+message GetStudentsByIdsRequest {
+  repeated int32 student_ids = 1;
+}
+
+message GetStudentsByIdsResponse {
+  repeated StudentResponse students = 1;
+}

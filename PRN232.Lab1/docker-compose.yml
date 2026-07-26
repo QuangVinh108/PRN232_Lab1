@@ -1,36 +1,114 @@
 services:
-  # Service 1: Cơ sở dữ liệu SQL Server
-  db:
+  # Databases
+  identity-db:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: prn232_sql_server
+    container_name: identity_db
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Vinh@123456
+    ports:
+      - "14331:1433"
+    volumes:
+      - identity_sql_data:/var/opt/mssql
+
+  student-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: student_db
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Vinh@123456
+    ports:
+      - "14332:1433"
+    volumes:
+      - student_sql_data:/var/opt/mssql
+
+  course-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: course_db
     environment:
       - ACCEPT_EULA=Y
       - MSSQL_SA_PASSWORD=Vinh@123456
     ports:
       - "14333:1433"
     volumes:
-      - sql_data:/var/opt/mssql
+      - course_sql_data:/var/opt/mssql
 
-
-  # Service 3: Ứng dụng API
-  api:
-    image: prn232-lab1-api
-    container_name: prn232_api
+  # Microservices
+  identity-service:
+    image: lms-identity-service
+    container_name: identity_service
     build:
       context: .
-      dockerfile: PRN232.Lab1.API/Dockerfile
-    ports:
-      - "8080:8080"
+      dockerfile: PRN232.Lab1.IdentityService/Dockerfile
     depends_on:
-      - db
+      - identity-db
     restart: on-failure
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__DefaultConnection=Server=db;Database=PRN232_Lab1;User Id=sa;Password=Vinh@123456;TrustServerCertificate=True;
+      - ConnectionStrings__DefaultConnection=Server=identity-db;Database=identity;User Id=sa;Password=Vinh@123456;TrustServerCertificate=True;
+      - Jwt__Secret=YourSuperSecretKeyAtLeast32Characters!
+      - Jwt__Issuer=PRN232Lab2
+      - Jwt__Audience=PRN232Lab2Client
+      - Jwt__ExpiresInMinutes=60
+
+  student-service:
+    image: lms-student-service
+    container_name: student_service
+    build:
+      context: .
+      dockerfile: PRN232.Lab1.StudentService/Dockerfile
+    depends_on:
+      - student-db
+    restart: on-failure
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=student-db;Database=student;User Id=sa;Password=Vinh@123456;TrustServerCertificate=True;
+      - Jwt__Secret=YourSuperSecretKeyAtLeast32Characters!
+      - Jwt__Issuer=PRN232Lab2
+      - Jwt__Audience=PRN232Lab2Client
+      - Jwt__ExpiresInMinutes=60
+
+  course-service:
+    image: lms-course-service
+    container_name: course_service
+    build:
+      context: .
+      dockerfile: PRN232.Lab1.CourseService/Dockerfile
+    depends_on:
+      - course-db
+      - student-service
+    restart: on-failure
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=course-db;Database=course;User Id=sa;Password=Vinh@123456;TrustServerCertificate=True;
+      - GrpcSettings__StudentServiceUrl=http://student-service:8080
+      - Jwt__Secret=YourSuperSecretKeyAtLeast32Characters!
+      - Jwt__Issuer=PRN232Lab2
+      - Jwt__Audience=PRN232Lab2Client
+      - Jwt__ExpiresInMinutes=60
+
+  # API Gateway
+  api-gateway:
+    image: lms-api-gateway
+    container_name: api_gateway
+    build:
+      context: .
+      dockerfile: PRN232.Lab1.ApiGateway/Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - identity-service
+      - student-service
+      - course-service
+    restart: on-failure
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
       - Jwt__Secret=YourSuperSecretKeyAtLeast32Characters!
       - Jwt__Issuer=PRN232Lab2
       - Jwt__Audience=PRN232Lab2Client
       - Jwt__ExpiresInMinutes=60
 
 volumes:
-  sql_data:
+  identity_sql_data:
+  student_sql_data:
+  course_sql_data:
